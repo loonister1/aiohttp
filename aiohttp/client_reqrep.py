@@ -908,6 +908,11 @@ class ClientRequestBase:
         # host_port_subcomponent is None when the URL is a relative URL.
         # but we know we do not have a relative URL here.
         assert host is not None
+        if host.startswith("[") and "%" in host:
+            # A ZoneID only has local significance at the sending host and
+            # must be removed from outgoing requests.
+            # https://datatracker.ietf.org/doc/html/rfc6874#section-4
+            host = host[: host.index("%")] + host[host.index("]") :]
         self.headers[hdrs.HOST] = headers.pop(hdrs.HOST, host)
         self.headers.extend(headers)
 
