@@ -1,0 +1,3 @@
+Removed the zone identifier of IPv6 link-local addresses from the client
+``Host`` header, as it only has local significance at the sending host
+-- by :user:`loonister1`.
