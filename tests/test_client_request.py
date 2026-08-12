@@ -334,6 +334,21 @@ async def test_host_header_ipv6_with_port(make_client_request: _RequestMaker) ->
 
 
 @pytest.mark.parametrize(
+    ("url", "expected"),
+    (
+        pytest.param("http://[fe80::2%eth0]", "[fe80::2]", id="zone id"),
+        pytest.param("http://[fe80::2%25eth0]", "[fe80::2]", id="encoded zone id"),
+        pytest.param("http://[fe80::2%eth0]:99", "[fe80::2]:99", id="with port"),
+    ),
+)
+async def test_host_header_ipv6_zone_id(
+    make_client_request: _RequestMaker, url: str, expected: str
+) -> None:
+    req = make_client_request("get", URL(url))
+    assert req.headers["HOST"] == expected
+
+
+@pytest.mark.parametrize(
     ("url", "headers", "expected"),
     (
         pytest.param(
