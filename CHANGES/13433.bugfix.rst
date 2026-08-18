@@ -1,0 +1,5 @@
+Fixed dynamic resources and static prefixes whose fixed part needs
+percent-encoding (a space or non-ASCII characters, for example) returning
+``404``. They are now matched against the unquoted request path, the way plain
+resources already were, so the URLs built by ``url_for()`` route back to their
+resource.
