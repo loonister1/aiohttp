@@ -409,24 +409,29 @@ class DynamicResource(Resource):
         self._orig_path = path
         pattern = ""
         formatter = ""
+        canonical = ""
         for part in ROUTE_RE.split(path):
             match = self.DYN.fullmatch(part)
             if match:
                 pattern += "(?P<{}>{})".format(match.group("var"), self.GOOD)
                 formatter += "{" + match.group("var") + "}"
+                canonical += "{" + match.group("var") + "}"
                 continue
 
             match = self.DYN_WITH_RE.fullmatch(part)
             if match:
                 pattern += "(?P<{var}>{re})".format(**match.groupdict())
                 formatter += "{" + match.group("var") + "}"
+                canonical += "{" + match.group("var") + "}"
                 continue
 
             if "{" in part or "}" in part:
                 raise ValueError(f"Invalid path '{path}'['{part}']")
 
-            part = _requote_path(part)
-            formatter += part
+            # The pattern is matched against the unquoted path, so the fixed
+            # parts are kept as-is there and only quoted for the formatter.
+            formatter += _requote_path(part)
+            canonical += part
             pattern += re.escape(part)
 
         try:
@@ -437,17 +442,19 @@ class DynamicResource(Resource):
         assert formatter.startswith("/")
         self._pattern = compiled
         self._formatter = formatter
+        self._canonical = canonical
 
     @property
     def canonical(self) -> str:
-        return self._formatter
+        return self._canonical
 
     def add_prefix(self, prefix: str) -> None:
         assert prefix.startswith("/")
         assert not prefix.endswith("/")
         assert len(prefix) > 1
         self._pattern = re.compile(re.escape(prefix) + self._pattern.pattern)
-        self._formatter = prefix + self._formatter
+        self._formatter = _requote_path(prefix) + self._formatter
+        self._canonical = prefix + self._canonical
 
     def _match(self, path: str) -> dict[str, str] | None:
         match = self._pattern.fullmatch(path)
