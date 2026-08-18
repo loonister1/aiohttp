@@ -542,6 +542,16 @@ async def test_static_not_match(router: web.UrlDispatcher) -> None:
     assert (None, set()) == ret
 
 
+async def test_static_match_non_ascii_prefix(router: web.UrlDispatcher) -> None:
+    router.add_static("/пре фикс", pathlib.Path(aiohttp.__file__).parent, name="name")
+    req = make_mocked_request(
+        "GET", "/%D0%BF%D1%80%D0%B5%20%D1%84%D0%B8%D0%BA%D1%81/file.txt"
+    )
+    match_info = await router.resolve(req)
+    assert {"filename": "file.txt"} == match_info
+    assert str(router["name"].url_for(filename="file.txt")) == req.rel_url.raw_path
+
+
 async def test_add_static_access_resources(router: web.UrlDispatcher) -> None:
     """Test accessing resource._routes externally.
 

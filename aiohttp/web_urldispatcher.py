@@ -484,8 +484,11 @@ class PrefixResource(AbstractResource):
         assert not prefix or prefix.startswith("/"), prefix
         assert prefix in ("", "/") or not prefix.endswith("/"), prefix
         super().__init__(name=name)
-        self._prefix = _requote_path(prefix)
+        # The prefix is matched against the unquoted path, it is only
+        # quoted for building urls.
+        self._prefix = prefix
         self._prefix2 = self._prefix + "/"
+        self._quoted_prefix = _requote_path(prefix)
 
     @property
     def canonical(self) -> str:
@@ -497,6 +500,7 @@ class PrefixResource(AbstractResource):
         assert len(prefix) > 1
         self._prefix = prefix + self._prefix
         self._prefix2 = self._prefix + "/"
+        self._quoted_prefix = _requote_path(prefix) + self._quoted_prefix
 
     def raw_match(self, prefix: str) -> bool:
         return False
@@ -553,7 +557,7 @@ class StaticResource(PrefixResource):
             append_version = self._append_version
         filename = str(filename).lstrip("/")
 
-        url = URL.build(path=self._prefix, encoded=True)
+        url = URL.build(path=self._quoted_prefix, encoded=True)
         # filename is not encoded
         url = url / filename
 
@@ -832,6 +836,7 @@ class MatchedSubAppResource(PrefixedSubAppResource):
     def __init__(self, rule: AbstractRuleMatching, app: "Application") -> None:
         AbstractResource.__init__(self)
         self._prefix = ""
+        self._quoted_prefix = ""
         self._app = app
         self._rule = rule
 
